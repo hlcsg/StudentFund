@@ -1,0 +1,9 @@
+node_modules/
+artifacts/
+cache/
+web/dist/
+web/public/deployment.json
+coverage/
+failures/
+*.log
+.env*

@@ -57,14 +57,14 @@ export function App() {
   const canWrite = Boolean(wallet && account && onLocalChain && snapshot);
   const isUniversity = sameAddress(account, snapshot?.deployment.university)
     || snapshot?.campaigns.some((campaign) => sameAddress(account, campaign.universityWallet));
-  const role = isAdmin ? "管理者" : isUniversity ? "學校" : "捐款人";
+  const role = isAdmin ? "Admin" : isUniversity ? "School" : "Donor";
   const campaigns = snapshot?.campaigns ?? [];
   const selected = campaigns.find((campaign) => campaign.id === selectedId) ?? campaigns[0];
   const titles = new Map(applications.flatMap((application) => {
     const id = records[application.id]?.campaignId;
     return id ? [[id, application.title] as const] : [];
   }));
-  const title = (id: bigint) => titles.get(id.toString()) ?? `學費募款 #${id.toString()}`;
+  const title = (id: bigint) => titles.get(id.toString()) ?? `Tuition Campaign #${id.toString()}`;
 
   async function connectWallet() {
     if (writing.current) return;
@@ -81,13 +81,13 @@ export function App() {
     writing.current = true;
     setBusy(true);
     let hash: string | undefined;
-    setNotice({ tone: "pending", text: `請在 MetaMask 確認${label}。` });
+    setNotice({ tone: "pending", text: "Confirm the transaction in MetaMask to continue." });
     try {
       const receipt = await submit(wallet, account, snapshot, method, args, (pendingHash) => {
         hash = pendingHash;
-        setNotice({ tone: "pending", text: `${label}已送出，等待鏈上收據。`, hash });
+        setNotice({ tone: "pending", text: `${label} submitted. Waiting for confirmation.`, hash });
       });
-      let text = `${label}已確認。`;
+      let text = `${label} confirmed.`;
       if (method === "createCampaign") {
         const created = receiptEvent(receipt, "CampaignCreated", snapshot.deployment.address);
         if (created) {
@@ -95,14 +95,14 @@ export function App() {
           if (applicationId && demoKey) updateDemo(demoKey, applicationId, { decision: "approved", campaignId: id.toString() });
           setSelectedId(id);
           setView("campaigns");
-          text = `已建立專案 #${id}。`;
+          text = `Campaign #${id} created.`;
         }
       } else if (method === "settleCampaign") {
         const settled = receiptEvent(receipt, "CampaignSettled", snapshot.deployment.address);
         if (settled) {
           text = Number(settled.outcome) === Status.Paid
-            ? `專案 #${settled.campaignId} 已結案。已撥款 ${eth(settled.payout)} test ETH。`
-            : `專案 #${settled.campaignId} 已結案。${eth(settled.donationsCredited)} test ETH 捐款已轉入教育基金，並釋放 ${eth(settled.subsidyReleased)} test ETH 補助。`;
+            ? `Campaign #${settled.campaignId} settled. The school received ${eth(settled.payout)} test ETH.`
+            : `Campaign #${settled.campaignId} settled. The Education Fund received ${eth(settled.donationsCredited)} test ETH in donations and recovered ${eth(settled.subsidyReleased)} test ETH in reserved subsidies.`;
         }
       }
       await refresh();
@@ -119,51 +119,51 @@ export function App() {
   };
 
   return <>
-    <a href="#main" className="skip-link">跳至主要內容</a>
+    <a href="#main" className="skip-link">Skip to main content</a>
     <header className="site-header">
       <div className="header-inner">
         <button className="brand" onClick={() => setView("campaigns")} type="button">
           <span className="brand-mark" aria-hidden="true"><span /><span /><span /><span /></span>
           <span>StudentFund</span>
         </button>
-        <nav aria-label="主要導覽">
-          <button type="button" aria-current={activeView === "campaigns" ? "page" : undefined} onClick={() => setView("campaigns")}>募款專案</button>
-          <button type="button" aria-current={activeView === "fund" ? "page" : undefined} onClick={() => setView("fund")}>教育基金</button>
-          {isAdmin && <button type="button" aria-current={activeView === "admin" ? "page" : undefined} onClick={() => setView("admin")}>管理工作台</button>}
+        <nav aria-label="Main navigation">
+          <button type="button" aria-current={activeView === "campaigns" ? "page" : undefined} onClick={() => setView("campaigns")}>Campaigns</button>
+          <button type="button" aria-current={activeView === "fund" ? "page" : undefined} onClick={() => setView("fund")}>Education Fund</button>
+          {isAdmin && <button type="button" aria-current={activeView === "admin" ? "page" : undefined} onClick={() => setView("admin")}>Admin Workspace</button>}
         </nav>
         <div className="header-wallet">
           {account && onLocalChain ? <div className="wallet-badge" title={account}><span aria-hidden="true" />{role}<code>{shortAddress(account)}</code></div>
             : <button className="button wallet-button" type="button" disabled={busy} onClick={() => void connectWallet()}>
-              {account ? "切換至本機測試鏈" : "連接 MetaMask"}</button>}
+              {account ? "Switch to Local Network" : "Connect MetaMask"}</button>}
         </div>
       </div>
     </header>
 
     <main className="layout" id="main">
       <section className="hero" aria-labelledby="page-title">
-        <div className="hero-copy"><p className="network"><span aria-hidden="true" />本機測試鏈 <span className="divider">/</span> Chain {local.chainId}</p>
-          <h1 id="page-title">{activeView === "admin" ? "申請與募款管理" : activeView === "fund" ? "教育基金" : "學生學費募款"}</h1>
-          <p>{activeView === "admin" ? "審核示範申請，核准後用管理者錢包建立募款。"
-            : activeView === "fund" ? "捐給共同基金，協助補足個別學生的學費缺口。"
-              : "支持個別學生的學費專案，查看捐款、學校審核與結案結果。"}</p>
+        <div className="hero-copy"><p className="network"><span aria-hidden="true" />Local Testnet <span className="divider">/</span> Chain {local.chainId}</p>
+          <h1 id="page-title">{activeView === "admin" ? "Manage Applications" : activeView === "fund" ? "Education Fund" : "Tuition Campaigns"}</h1>
+          <p>{activeView === "admin" ? "Review demo applications and launch campaigns for approved students."
+            : activeView === "fund" ? "Donations to the shared fund help cover students' tuition shortfalls."
+              : "Support a student's tuition and track donations, school review, and payouts."}</p>
         </div>
-        <div className="hero-metric"><span>教育基金可用餘額</span><Money value={snapshot?.available} /></div>
+        <div className="hero-metric"><span>Available fund balance</span><Money value={snapshot?.available} /></div>
       </section>
 
-      {loadError && <div className="notice error" role="alert"><strong>{loadError}</strong><button type="button" className="button outline" onClick={() => void refresh()}>重新讀取</button></div>}
+      {loadError && <div className="notice error" role="alert"><strong>{loadError}</strong><button type="button" className="button outline" onClick={() => void refresh()}>Retry</button></div>}
       {notice && <div className={`notice ${notice.tone}`} role={notice.tone === "error" ? "alert" : "status"}>
         <div><strong>{notice.text}</strong>{notice.hash && <code>{notice.hash}</code>}</div>
-        {notice.tone !== "pending" && <button className="button outline" type="button" onClick={() => setNotice(undefined)}>關閉</button>}
+        {notice.tone !== "pending" && <button className="button outline" type="button" onClick={() => setNotice(undefined)}>Dismiss</button>}
       </div>}
 
       {activeView === "campaigns" && <div className="workspace">
         <div className="main-column">
-          <div className="list-heading"><h2>學費專案</h2><span>{snapshot ? `${campaigns.length} 筆` : "讀取中"}</span></div>
-          {snapshot && campaigns.length > 0 ? <div className="campaign-list" aria-label="學費專案清單">
+          <div className="list-heading"><h2>Campaigns</h2><span>{snapshot ? `${campaigns.length} ${campaigns.length === 1 ? "campaign" : "campaigns"}` : "Loading"}</span></div>
+          {snapshot && campaigns.length > 0 ? <div className="campaign-list" aria-label="Tuition campaigns">
             {campaigns.map((campaign) => <CampaignRow key={campaign.id.toString()} campaign={campaign} snapshot={snapshot}
               title={title(campaign.id)} selected={campaign === selected} onClick={() => setSelectedId(campaign.id)} />)}
-          </div> : <Empty title={snapshot ? "目前沒有募款專案" : "等待本機鏈上資料"}>
-            {isAdmin ? "從管理工作台核准一筆示範申請，即可建立第一個專案。" : "管理者建立專案後，這裡會顯示募款進度。"}
+          </div> : <Empty title={snapshot ? "No campaigns yet" : "Waiting for local chain data"}>
+            {isAdmin ? "Approve a demo application in the Admin Workspace to create the first campaign." : "Campaigns will appear here once an admin creates them."}
           </Empty>}
           {selected && snapshot && <CampaignPanel key={`${snapshot.deployment.blockHash}:${selected.id}:${account}`}
             campaign={selected} snapshot={snapshot} title={title(selected.id)} account={onLocalChain ? account : undefined}
@@ -176,7 +176,7 @@ export function App() {
         decide={(id, decision) => updateDemo(demoKey, id, { decision })} run={run} />}
     </main>
 
-    <footer className="site-footer"><span>StudentFund · 本機展示</span>
-      {snapshot && <span>合約 <code title={snapshot.deployment.address}>{shortAddress(snapshot.deployment.address)}</code></span>}</footer>
+    <footer className="site-footer"><span>StudentFund · Local Demo</span>
+      {snapshot && <span>Contract <code title={snapshot.deployment.address}>{shortAddress(snapshot.deployment.address)}</code></span>}</footer>
   </>;
 }

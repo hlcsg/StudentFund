@@ -55,7 +55,7 @@ export function useWallet() {
   }, [wallet]);
 
   async function connect() {
-    if (!wallet) throw new Error("請先在瀏覽器安裝 MetaMask，再重新整理頁面。");
+    if (!wallet) throw new Error("Install the MetaMask browser extension, then refresh this page.");
     const accounts: string[] = await wallet.request({ method: "eth_requestAccounts" });
     setAccount(accounts[0]);
     await chooseLocalNetwork(wallet);

@@ -101,7 +101,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .ledger { gap: .65rem; padding-block: .75rem; margin: .9rem 0; border-block: 1px solid #e4eae2; }
 .ledger > div { display: flex; gap: .5rem; justify-content: space-between; align-items: baseline; }
 .ledger dt { margin-bottom: 0; }
-.ledger dd { text-align: right; }
+.ledger dd { min-width: 5.5rem; text-align: right; }
 .fund-card .amount-form { margin-top: 1rem; }
 .fund-full { margin-top: 1.5rem; max-width: 540px; }
 .empty { text-align: center; padding: clamp(2.25rem, 5vw, 3.75rem) 1.25rem; }
@@ -162,16 +162,25 @@ input:not([type="checkbox"]):disabled { background: #f4f6f3; }
   .workspace, .application-grid { gap: .85rem; }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 780px) {
   .header-inner { flex-wrap: wrap; padding-top: .75rem; gap: .5rem 1rem; }
-  .header-inner nav { order: 3; width: 100%; overflow-x: auto; gap: 1.25rem; }
+  .header-inner nav { order: 3; width: 100%; gap: 1.25rem; }
   .header-inner nav button { min-height: 43px; }
+}
+
+@media (max-width: 680px) {
   .layout { padding-top: 1rem; }
   .hero { grid-template-columns: minmax(0, 1fr); min-height: 0; gap: 1.1rem; }
   .hero-metric { justify-self: stretch; width: 100%; padding: .8rem 0 0; border-left: 0; border-top: 1px solid #7a9c7f70; }
   .workspace, .application-grid { grid-template-columns: minmax(0, 1fr); margin-top: 1.05rem; }
   .workspace aside { margin-top: .25rem; }
   .metrics.details { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 440px) {
+  .header-inner nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: .45rem; }
+  .header-inner nav button { font-size: .875rem; line-height: 1.2; white-space: normal; }
+  .campaign-row-bottom > span:last-child { text-align: right; }
 }
 
 @media (max-width: 410px) {

@@ -1,7 +1,7 @@
 export const applications = [
-  { id: "sf-101", title: "林同學學費募款", school: "示範大學", purpose: "就讀資訊工程系，申請本學期學費補助。" },
-  { id: "sf-102", title: "陳同學學費募款", school: "示範大學", purpose: "就讀社會工作系，申請本學期學費補助。" },
-  { id: "sf-103", title: "許同學學費募款", school: "示範大學", purpose: "就讀設計系，申請本學期學費補助。" },
+  { id: "sf-101", title: "Lin's Tuition Campaign", school: "Demo University", purpose: "A computer science student seeking help with this semester's tuition." },
+  { id: "sf-102", title: "Chen's Tuition Campaign", school: "Demo University", purpose: "A social work student seeking help with this semester's tuition." },
+  { id: "sf-103", title: "Hsu's Tuition Campaign", school: "Demo University", purpose: "A design student seeking help with this semester's tuition." },
 ] as const;
 
 export type Application = (typeof applications)[number];

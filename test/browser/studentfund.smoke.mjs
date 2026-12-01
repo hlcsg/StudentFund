@@ -18,7 +18,7 @@ const rpc = async (method, params = []) => {
 
 const browser = await chromium.launch({ channel: "chrome", headless: true, timeout: 15_000 });
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 950 } });
+  const page = await browser.newPage({ locale: "zh-TW", viewport: { width: 1280, height: 950 } });
   page.setDefaultTimeout(15_000);
   const exceptions = [];
   page.on("pageerror", (error) => exceptions.push(error.message));
@@ -79,7 +79,7 @@ try {
   const success = (value) => page.getByRole("status").filter({ hasText: value }).waitFor();
   const select = async (role) => {
     await page.evaluate((value) => window.exampleWallet.select(value), role);
-    await page.locator(".wallet-badge").filter({ hasText: { admin: "管理者", donor: "捐款人", university: "學校" }[role] }).waitFor();
+    await page.locator(".wallet-badge").filter({ hasText: { admin: "Admin", donor: "Donor", university: "School" }[role] }).waitFor();
   };
   const fill = (label, value) => page.getByLabel(label, { exact: true }).fill(value);
   const metric = async (label, value) => {
@@ -88,83 +88,90 @@ try {
   };
   const create = async (n) => {
     await select("admin");
-    await button("管理工作台").click();
-    if (n === 2) await page.getByRole("button", { name: /陳同學學費募款/ }).click();
-    await button("核准申請").click();
-    await button("建立鏈上專案").click();
-    await success(`已建立專案 #${n}。`);
+    await button("Admin Workspace").click();
+    if (n === 2) await page.getByRole("button", { name: /Chen's Tuition Campaign/ }).click();
+    await button("Approve Application").click();
+    await button("Create Campaign").click();
+    await success(`Campaign #${n} created.`);
   };
   const donateSevenAndClose = async (n) => {
     await select("donor");
-    await fill("專案捐款金額", "7");
-    await button("捐給此專案").click();
-    await success(`專案 #${n} 捐款已確認。`);
+    await fill("Campaign donation amount", "7");
+    await button("Donate to This Campaign").click();
+    await success(`Donation to campaign #${n} confirmed.`);
     await promisify(execFile)(process.execPath, ["scripts/advance-time.mjs", "close", String(n)], { cwd: project });
   };
 
   await page.goto(webUrl);
-  await text("目前沒有募款專案").waitFor();
-  assert.equal(await button("捐給教育基金").isEnabled(), false);
-  await button("連接 MetaMask").click();
-  await page.locator(".wallet-badge").filter({ hasText: "捐款人" }).waitFor();
+  assert.equal(await page.locator("html").getAttribute("lang"), "en");
+  await text("No campaigns yet").waitFor();
+  assert.equal(await button("Donate to the Fund").isEnabled(), false);
+  await button("Connect MetaMask").click();
+  await page.locator(".wallet-badge").filter({ hasText: "Donor" }).waitFor();
   assert((await page.evaluate(() => window.exampleWallet.requests)).includes("wallet_addEthereumChain"));
   await page.evaluate(() => window.exampleWallet.reject());
-  await fill("基金捐款金額", "3");
-  await button("捐給教育基金").click();
-  await page.getByRole("alert").filter({ hasText: "已取消 MetaMask 請求" }).waitFor();
-  await button("捐給教育基金").click();
-  await success("教育基金捐款已確認。");
+  await fill("Fund donation amount", "3");
+  await button("Donate to the Fund").click();
+  await page.getByRole("alert").filter({ hasText: "The MetaMask request was canceled." }).waitFor();
+  await button("Donate to the Fund").click();
+  await success("Education Fund donation confirmed.");
 
   await create(1);
+  const deadline = page.locator(".metrics.details > div").filter({ has: text("Fundraising deadline") }).locator("dd");
+  assert.match(await deadline.innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
   await donateSevenAndClose(1);
   await select("admin");
-  await fill("補助金額", "2");
-  await button("記錄基金分配").click();
-  await success("專案 #1 分配基金已確認。");
-  await metric("剩餘學費缺口", "1 test ETH");
+  await fill("Subsidy amount", "2");
+  await button("Record Fund Allocation").click();
+  await success("Fund allocation for campaign #1 confirmed.");
+  await metric("Remaining tuition shortfall", "1 test ETH");
 
   await select("university");
-  assert.equal(await button("核准資格").isEnabled(), false);
+  assert.equal(await button("Approve Eligibility").isEnabled(), false);
   const contractBefore = await rpc("eth_getBalance", [deployment.address, "latest"]);
-  await page.getByLabel("模擬校方收到學生補款").check();
-  await button("記錄模擬補款").click();
-  await success("專案 #1 確認模擬補款已確認。");
+  await page.getByLabel("Simulate receiving the student top-up").check();
+  await button("Record Simulated Top-Up").click();
+  await success("Simulated top-up for campaign #1 confirmed.");
   const latestWrite = await page.evaluate(() => window.exampleWallet.sent.at(-1));
   assert.equal(BigInt(latestWrite.value ?? "0"), 0n);
   assert.equal(await rpc("eth_getBalance", [deployment.address, "latest"]), contractBefore);
-  await metric("已確認補款", "1 test ETH");
-  await metric("剩餘學費缺口", "0 test ETH");
-  await page.getByLabel("已查閱示範學籍與繳費文件").check();
-  await button("核准資格").click();
-  await success("專案 #1 核准資格已確認。");
+  await metric("Confirmed top-up", "1 test ETH");
+  await metric("Remaining tuition shortfall", "0 test ETH");
+  await page.getByLabel("I reviewed the sample enrollment and payment documents").check();
+  await button("Approve Eligibility").click();
+  await success("Eligibility approval for campaign #1 confirmed.");
   const schoolBefore = BigInt(await rpc("eth_getBalance", [deployment.university, "latest"]));
   await select("admin");
-  await button("結案專案").click();
-  await success("專案 #1 已結案。已撥款 9 test ETH。");
+  await button("Settle Campaign").click();
+  await success("Campaign #1 settled. The school received 9 test ETH.");
   assert.equal(BigInt(await rpc("eth_getBalance", [deployment.university, "latest"])) - schoolBefore, 9n * 10n ** 18n);
 
   await create(2);
   await donateSevenAndClose(2);
   await select("admin");
-  await fill("補助金額", "0");
-  await button("記錄基金分配").click();
-  await success("專案 #2 分配基金已確認。");
-  await metric("基金分配決定", "已記錄");
-  await metric("剩餘學費缺口", "3 test ETH");
+  await fill("Subsidy amount", "0");
+  await button("Record Fund Allocation").click();
+  await success("Fund allocation for campaign #2 confirmed.");
+  await metric("Fund allocation decision", "Recorded");
+  await metric("Remaining tuition shortfall", "3 test ETH");
   await select("university");
-  await button("駁回資格").click();
-  await success("專案 #2 駁回資格已確認。");
+  await button("Reject Eligibility").click();
+  await success("Eligibility rejection for campaign #2 confirmed.");
   await select("admin");
-  await button("結案專案").click();
-  await success("7 test ETH 捐款已轉入教育基金");
+  await button("Settle Campaign").click();
+  await success("The Education Fund received 7 test ETH in donations");
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+  const navigation = page.getByRole("navigation", { name: "Main navigation" });
+  for (const width of [760, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow at ${width}px`);
+    assert(await navigation.evaluate((nav) => nav.scrollWidth <= nav.clientWidth), `Navigation overflow at ${width}px`);
+  }
   await page.evaluate(() => window.exampleWallet.changeChain("0x1"));
-  await button("切換至本機測試鏈").waitFor();
-  assert.equal(await button("捐給教育基金").isEnabled(), false);
+  await button("Switch to Local Network").waitFor();
+  assert.equal(await button("Donate to the Fund").isEnabled(), false);
   assert.deepEqual(exceptions, []);
-  console.log("Browser smoke passed: chain switching, wallet roles, receipt/cancellation, 9 ETH payout, zero allocation, rejection and mobile layout.");
+  console.log("Browser smoke passed: English UI, chain switching, wallet roles, receipts, 9 ETH payout, zero allocation, rejection and mobile layout.");
 } finally {
   await browser.close();
 }

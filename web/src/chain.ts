@@ -53,17 +53,17 @@ const abi = new Interface(artifact.abi);
 export async function readSnapshot(): Promise<Snapshot> {
   const response = await fetch("/deployment.json", { cache: "no-store" });
   if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
-    throw new Error("請啟動本機測試鏈，再執行 npm run deploy。");
+    throw new Error("Start the local test network, then run npm run deploy.");
   }
   const deployment: Deployment = await response.json();
   const block = await readProvider.getBlock("latest");
-  if (!block) throw new Error("本機測試鏈尚未產生區塊。");
+  if (!block) throw new Error("The local test network has no blocks yet.");
   const [receipt, chainId] = await Promise.all([
     readProvider.getTransactionReceipt(deployment.transactionHash),
     readProvider.send("eth_chainId", []),
   ]);
   if (BigInt(chainId) !== BigInt(local.chainId) || receipt?.blockHash !== deployment.blockHash) {
-    throw new Error("部署資料與目前測試鏈不同，請重新執行 npm run deploy。");
+    throw new Error("The saved deployment does not match this test network. Run npm run deploy again.");
   }
   const contract = new Contract(deployment.address, abi, readProvider);
   const atBlock = { blockTag: block.number };
@@ -106,11 +106,11 @@ export type WriteMethod = "createCampaign" | "donateToGeneralFund" | "donateToCa
 export async function submit(wallet: MetaMaskProvider, account: string, snapshot: Snapshot,
   method: WriteMethod, args: unknown[], onHash: (hash: string) => void): Promise<TransactionReceipt> {
   const chainId = await wallet.request({ method: "eth_chainId" });
-  if (BigInt(chainId) !== BigInt(local.chainId)) throw new Error("請將 MetaMask 切換到本機測試鏈。");
+  if (BigInt(chainId) !== BigInt(local.chainId)) throw new Error("Switch MetaMask to the local test network.");
   const browser = new BrowserProvider(wallet);
   const deploymentReceipt = await browser.getTransactionReceipt(snapshot.deployment.transactionHash);
   if (deploymentReceipt?.blockHash !== snapshot.deployment.blockHash) {
-    throw new Error("MetaMask 的鏈上部署資料已變更，請確認本機測試鏈並重新整理頁面。");
+    throw new Error("MetaMask is connected to a different deployment. Check the local network and refresh the page.");
   }
   const signer = await browser.getSigner(account);
   const contract = new Contract(snapshot.deployment.address, abi, signer);
@@ -122,9 +122,9 @@ export async function submit(wallet: MetaMaskProvider, account: string, snapshot
     receipt = await readProvider.waitForTransaction(tx.hash, 1, 30_000);
   } catch (error) {
     if (!isError(error, "TIMEOUT")) throw error;
-    throw new Error("尚未取得鏈上收據，請用交易雜湊查詢後再重試。");
+    throw new Error("The transaction receipt is still pending. Check the transaction hash before trying again.");
   }
-  if (!receipt || receipt.status !== 1) throw new Error("交易已送出，但鏈上執行失敗。");
+  if (!receipt || receipt.status !== 1) throw new Error("The transaction failed on-chain.");
   return receipt;
 }
 
@@ -137,31 +137,31 @@ export function receiptEvent(receipt: TransactionReceipt, eventName: string, con
 }
 
 const contractErrors: Record<string, string> = {
-  Unauthorized: "目前錢包沒有執行這項操作的權限。",
-  InvalidCampaign: "找不到這個募款專案。",
-  InvalidUniversity: "請輸入有效的學校錢包。",
-  InvalidDeadline: "請確認截止時間晚於目前鏈上時間，且審核截止晚於募款截止。",
-  InvalidAmount: "金額超出允許範圍，請確認目前的可用餘額與缺口。",
-  FundraisingClosed: "這個專案已結束募款。",
-  OutsideVerificationWindow: "目前已超出審核期間。",
-  NoShortfall: "這個專案已無學費缺口。",
-  AllocationAlreadyRecorded: "這個專案已記錄基金分配。",
-  AllocationRequired: "請由管理者先記錄基金分配。",
-  TopUpAlreadyRecorded: "這個專案已記錄補款。",
-  DecisionAlreadyRecorded: "學校已完成審核。",
-  IncompleteFunding: "學費仍有缺口，無法核准。",
-  SettlementUnavailable: "專案需完成審核或等到審核截止才能結案。",
-  AlreadySettled: "這個專案已結案。",
-  UniversityTransferFailed: "學校錢包未能接收款項，結案已回滾。",
+  Unauthorized: "This wallet does not have permission to perform that action.",
+  InvalidCampaign: "Campaign not found.",
+  InvalidUniversity: "Enter a valid school wallet address.",
+  InvalidDeadline: "The fundraising deadline must be in the future. The review deadline must come after it.",
+  InvalidAmount: "The amount is outside the allowed range. Check the available balance and remaining shortfall.",
+  FundraisingClosed: "Fundraising has closed for this campaign.",
+  OutsideVerificationWindow: "This action is available only during the review period.",
+  NoShortfall: "This campaign has no remaining tuition shortfall.",
+  AllocationAlreadyRecorded: "A fund allocation is already on record for this campaign.",
+  AllocationRequired: "An admin must record the fund allocation first.",
+  TopUpAlreadyRecorded: "A top-up is already on record for this campaign.",
+  DecisionAlreadyRecorded: "The school has already made its eligibility decision.",
+  IncompleteFunding: "The school can approve eligibility once the tuition shortfall is covered.",
+  SettlementUnavailable: "Settle the campaign after the school makes a decision or the review deadline passes.",
+  AlreadySettled: "This campaign has already been settled.",
+  UniversityTransferFailed: "The transfer to the school failed and settlement was reverted.",
 };
 
 export function errorMessage(error: unknown): string {
-  if (isError(error, "ACTION_REJECTED") || (error as { code?: number })?.code === 4001) return "已取消 MetaMask 請求。";
+  if (isError(error, "ACTION_REJECTED") || (error as { code?: number })?.code === 4001) return "The MetaMask request was canceled.";
   if (isError(error, "CALL_EXCEPTION")) return (error.revert && contractErrors[error.revert.name]) || error.shortMessage;
   if (isError(error, "NETWORK_ERROR") || isError(error, "SERVER_ERROR") || error instanceof TypeError) {
-    return "無法讀取本機服務，請確認 Hardhat 節點與網站已啟動。";
+    return "Could not reach the local services. Check that the Hardhat node and the app are running.";
   }
-  return error instanceof Error ? error.message : "操作失敗，請重試。";
+  return error instanceof Error ? error.message : "The action failed. Try again.";
 }
 
 export function sameAddress(a?: string, b?: string) {

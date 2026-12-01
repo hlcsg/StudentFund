@@ -3,6 +3,7 @@ artifacts/
 cache/
 web/dist/
 web/public/deployment.json
+web/public/deployment.*.tmp
 coverage/
 failures/
 *.log

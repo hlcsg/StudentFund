@@ -7,6 +7,7 @@
   "scripts": {
     "compile": "hardhat build",
     "test": "hardhat test solidity",
+    "test:browser": "node test/browser/studentfund.smoke.mjs",
     "node": "hardhat node --hostname 127.0.0.1",
     "deploy": "hardhat build && node scripts/deploy.mjs",
     "demo:time": "node scripts/advance-time.mjs",
@@ -14,7 +15,7 @@
     "build": "hardhat build && tsc --noEmit && vite build web"
   },
   "dependencies": {
-    "ethers": "6.15.0",
+    "ethers": "6.17.0",
     "react": "19.2.7",
     "react-dom": "19.2.7"
   },
@@ -22,8 +23,12 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "hardhat": "3.23.0",
-    "solc": "0.8.30",
+    "playwright-core": "1.65.1",
+    "solc": "0.8.39",
     "typescript": "5.9.3",
-    "vite": "7.3.6"
+    "vite": "7.3.8"
+  },
+  "overrides": {
+    "solc": { "tmp": "0.2.7" }
   }
 }

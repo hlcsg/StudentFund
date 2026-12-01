@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: UNLICENSED
-pragma solidity 0.8.30;
+pragma solidity 0.8.39;
 
 /// @notice Holds test ETH for tuition campaigns and the General Education Fund.
 contract StudentFund {

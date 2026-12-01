@@ -1,5 +1,7 @@
 # StudentFund
 
+[English](README.en.md) · 繁體中文
+
 StudentFund 是本機學費募款 MVP。單一 Solidity 合約管理教育基金與學生專案，React 可直接讀取鏈上資料，管理者、捐款人、學校透過 MetaMask 簽署交易。學生申請、文件審核與學生補款使用虛構資料。
 
 ## 啟動方式

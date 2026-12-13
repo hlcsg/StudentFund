@@ -101,7 +101,19 @@ try {
     await fill("Campaign donation amount", amount);
     await button("Donate to This Campaign").click();
     await success(`Donation to campaign #${n} confirmed.`);
-    await promisify(execFile)(process.execPath, ["scripts/advance-time.mjs", "close", String(n)], { cwd: project });
+    if (n === 1) {
+      // Schedule the deadline, then leave mining and UI refresh entirely to the node and app.
+      const before = await rpc("eth_getBlockByNumber", ["latest", false]);
+      const target = Date.parse(await deadline.locator("time").getAttribute("datetime")) / 1000;
+      assert(target > Number(before.timestamp));
+      await rpc("evm_setNextBlockTimestamp", [target]);
+      await page.locator(".detail-heading").getByText("In school review").waitFor();
+      const after = await rpc("eth_getBlockByNumber", ["latest", false]);
+      assert(Number(after.timestamp) >= target && Number(after.number) > Number(before.number));
+      assert.equal(await button("Donate to This Campaign").count(), 0);
+    } else {
+      await promisify(execFile)(process.execPath, ["scripts/advance-time.mjs", "close", String(n)], { cwd: project });
+    }
   };
 
   await page.goto(webUrl);
@@ -132,7 +144,8 @@ try {
   assert.equal(await other.getByRole("button", { name: /Approve Application|Create Campaign/ }).count(), 0);
   await other.close();
   const deadline = page.locator(".metrics.details > div").filter({ has: text("Fundraising deadline") }).locator("dd");
-  assert.match(await deadline.innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
+  assert.match(await deadline.innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}:\d{2}\s[AP]M$/);
+  await page.getByText(/Deadlines follow blockchain time/).waitFor();
   await donateAndClose(1, "7");
   await metric("Fund allocation decision", "Pending");
   await select("admin");

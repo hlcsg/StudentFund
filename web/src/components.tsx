@@ -5,10 +5,12 @@ import { applicationKey, applications, type Application, type DemoRecords } from
 
 export type Run = (label: string, method: WriteMethod, args: unknown[]) => Promise<boolean>;
 
-const time = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
+const time = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "medium" });
 
-function deadlineLabel(timestamp: bigint) {
-  return timestamp <= 8_640_000_000_000n ? time.format(Number(timestamp) * 1000) : `Unix ${timestamp}`;
+function BlockTime({ timestamp }: { timestamp: bigint }) {
+  if (timestamp > 8_640_000_000_000n) return <>Unix {timestamp.toString()}</>;
+  const date = new Date(Number(timestamp) * 1000);
+  return <time dateTime={date.toISOString()}>{time.format(date)}</time>;
 }
 
 function amount(value: string, limit?: bigint, allowZero = false) {
@@ -132,10 +134,14 @@ export function CampaignPanel({ campaign, snapshot, title, account, canWrite, bu
       <div><dt>Fund allocation decision</dt><dd>{allocationStatus(campaign, snapshot.timestamp)}</dd></div>
     </dl>
     <dl className="metrics details">
-      <div><dt>Fundraising deadline</dt><dd>{deadlineLabel(campaign.fundraisingDeadline)}</dd></div>
-      <div><dt>Review deadline</dt><dd>{deadlineLabel(campaign.verificationDeadline)}</dd></div>
+      <div><dt>Fundraising deadline</dt><dd><BlockTime timestamp={campaign.fundraisingDeadline} /></dd></div>
+      <div><dt>Review deadline</dt><dd><BlockTime timestamp={campaign.verificationDeadline} /></dd></div>
       <div><dt>Designated school wallet</dt><dd><code title={campaign.universityWallet}>{shortAddress(campaign.universityWallet)}</code></dd></div>
     </dl>
+    {!settled && <p className="help">
+      Latest block time: <BlockTime timestamp={snapshot.timestamp} />. Deadlines follow blockchain time.
+      The local node mines a block every 5 seconds, even without transactions.
+    </p>}
 
     {fundraising && shortfall > 0n && <section className="operation" aria-label="Campaign donation">
       <h3>Support This Student</h3>

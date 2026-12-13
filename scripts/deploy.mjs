@@ -15,6 +15,7 @@ try {
   if (receipt?.status !== 1) throw new Error("StudentFund deployment failed.");
 
   const deployment = {
+    version: 2,
     address: await contract.getAddress(),
     blockHash: receipt.blockHash,
     transactionHash: receipt.hash,

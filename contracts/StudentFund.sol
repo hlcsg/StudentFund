@@ -19,6 +19,8 @@ contract StudentFund {
 
     error Unauthorized();
     error InvalidCampaign(uint256 campaignId);
+    error InvalidApplicationKey();
+    error ApplicationAlreadyLinked(uint256 campaignId);
     error InvalidUniversity();
     error InvalidDeadline();
     error InvalidAmount();
@@ -50,6 +52,7 @@ contract StudentFund {
     uint256 public reservedSubsidies;
     uint256 public unsettledDonations;
     mapping(uint256 => Campaign) private campaigns;
+    mapping(bytes32 => uint256) public campaignForApplication;
 
     constructor() {
         admin = msg.sender;
@@ -69,6 +72,23 @@ contract StudentFund {
     /// @notice Creates the on-chain campaign after an off-chain application approval.
     function createCampaign(address universityWallet, uint256 tuitionTarget,
         uint64 fundraisingDeadline, uint64 verificationDeadline) external onlyAdmin returns (uint256 campaignId)
+    {
+        return _createCampaign(universityWallet, tuitionTarget, fundraisingDeadline, verificationDeadline);
+    }
+
+    /// @notice Links an opaque off-chain application key exactly once, even across concurrent submissions.
+    function createCampaignForApplication(bytes32 applicationKey, address universityWallet, uint256 tuitionTarget,
+        uint64 fundraisingDeadline, uint64 verificationDeadline) external onlyAdmin returns (uint256 campaignId)
+    {
+        if (applicationKey == bytes32(0)) revert InvalidApplicationKey();
+        uint256 existing = campaignForApplication[applicationKey];
+        if (existing != 0) revert ApplicationAlreadyLinked(existing);
+        campaignId = _createCampaign(universityWallet, tuitionTarget, fundraisingDeadline, verificationDeadline);
+        campaignForApplication[applicationKey] = campaignId;
+    }
+
+    function _createCampaign(address universityWallet, uint256 tuitionTarget,
+        uint64 fundraisingDeadline, uint64 verificationDeadline) private returns (uint256 campaignId)
     {
         if (universityWallet == address(0)) revert InvalidUniversity();
         if (tuitionTarget == 0) revert InvalidAmount();

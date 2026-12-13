@@ -1,9 +1,9 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import { isAddress, parseEther, ZeroAddress } from "ethers";
 import { eth, remaining, sameAddress, shortAddress, Status, type Campaign, type Snapshot, type WriteMethod } from "./chain";
-import { applications, type Application, type DemoRecords } from "./demo";
+import { applicationKey, applications, type Application, type DemoRecords } from "./demo";
 
-export type Run = (label: string, method: WriteMethod, args: unknown[], applicationId?: string) => Promise<boolean>;
+export type Run = (label: string, method: WriteMethod, args: unknown[]) => Promise<boolean>;
 
 const time = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeStyle: "short" });
 
@@ -191,7 +191,7 @@ export function ApplicationPanel({ records, snapshot, busy, decide, run }: {
       {record?.decision === "rejected" && <p className="help">This application was rejected.</p>}
       {record?.campaignId && <p className="help">Created campaign #{record.campaignId} on-chain.</p>}
       {record?.decision === "approved" && !record.campaignId && <CreateForm key={selected.id} snapshot={snapshot} busy={busy}
-        onCreate={(args) => run("Campaign creation", "createCampaign", args, selected.id)} />}
+        onCreate={(args) => run("Campaign creation", "createCampaignForApplication", [applicationKey(selected.id), ...args])} />}
     </section>
   </div>;
 }

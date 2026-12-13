@@ -2,6 +2,7 @@ import { BrowserProvider, Contract, FetchRequest, Interface, JsonRpcProvider, fo
 import type { Eip1193Provider, TransactionReceipt } from "ethers";
 import artifact from "../../artifacts/contracts/StudentFund.sol/StudentFund.json";
 import local from "./local-network.json";
+import { applicationKey, applications } from "./demo";
 
 export { local };
 export const localChainHex = `0x${local.chainId.toString(16)}`;
@@ -22,6 +23,7 @@ export interface Campaign {
 }
 
 interface Deployment {
+  version: number;
   address: string;
   transactionHash: string;
   blockHash: string;
@@ -37,6 +39,7 @@ export interface Snapshot {
   reserved: bigint;
   unsettled: bigint;
   campaigns: Campaign[];
+  applicationCampaigns: Record<string, bigint>;
 }
 
 export interface MetaMaskProvider extends Eip1193Provider {
@@ -56,6 +59,7 @@ export async function readSnapshot(): Promise<Snapshot> {
     throw new Error("Start the local test network, then run npm run deploy.");
   }
   const deployment: Deployment = await response.json();
+  if (deployment.version !== 2) throw new Error("This deployment predates application tracking. Run npm run deploy again.");
   const block = await readProvider.getBlock("latest");
   if (!block) throw new Error("The local test network has no blocks yet.");
   const [receipt, chainId] = await Promise.all([
@@ -67,9 +71,11 @@ export async function readSnapshot(): Promise<Snapshot> {
   }
   const contract = new Contract(deployment.address, abi, readProvider);
   const atBlock = { blockTag: block.number };
-  const [admin, available, reserved, unsettled, count] = await Promise.all([
+  const [admin, available, reserved, unsettled, count, links] = await Promise.all([
     contract.admin(atBlock), contract.generalFundAvailable(atBlock), contract.reservedSubsidies(atBlock),
     contract.unsettledDonations(atBlock), contract.campaignCount(atBlock),
+    Promise.all(applications.map(async ({ id }) =>
+      [id, await contract.campaignForApplication(applicationKey(id), atBlock) as bigint] as const)),
   ]);
   const campaigns: Campaign[] = [];
   for (let id = count as bigint; id > 0n;) {
@@ -80,7 +86,8 @@ export async function readSnapshot(): Promise<Snapshot> {
       return { ...record, id: campaignId, status: Number(record.status) } as Campaign;
     })));
   }
-  return { deployment, timestamp: BigInt(block.timestamp), admin, available, reserved, unsettled, campaigns };
+  const applicationCampaigns = Object.fromEntries(links.filter(([, id]) => id !== 0n));
+  return { deployment, timestamp: BigInt(block.timestamp), admin, available, reserved, unsettled, campaigns, applicationCampaigns };
 }
 
 export async function chooseLocalNetwork(wallet: MetaMaskProvider) {
@@ -100,7 +107,7 @@ export async function chooseLocalNetwork(wallet: MetaMaskProvider) {
   }
 }
 
-export type WriteMethod = "createCampaign" | "donateToGeneralFund" | "donateToCampaign" |
+export type WriteMethod = "createCampaignForApplication" | "donateToGeneralFund" | "donateToCampaign" |
   "allocateGeneralFund" | "confirmTopUp" | "confirmEligibility" | "settleCampaign";
 
 export async function submit(wallet: MetaMaskProvider, account: string, snapshot: Snapshot,
@@ -139,6 +146,7 @@ export function receiptEvent(receipt: TransactionReceipt, eventName: string, con
 const contractErrors: Record<string, string> = {
   Unauthorized: "This wallet does not have permission to perform that action.",
   InvalidCampaign: "Campaign not found.",
+  ApplicationAlreadyLinked: "A campaign already exists for this application. Refresh to see its ID.",
   InvalidUniversity: "Enter a valid school wallet address.",
   InvalidDeadline: "The fundraising deadline must be in the future. The review deadline must come after it.",
   InvalidAmount: "The amount is outside the allowed range. Check the available balance and remaining shortfall.",

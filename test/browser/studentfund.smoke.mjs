@@ -22,7 +22,7 @@ try {
   page.setDefaultTimeout(15_000);
   const exceptions = [];
   page.on("pageerror", (error) => exceptions.push(error.message));
-  await page.addInitScript(({ admin, donor, university, rpcUrl }) => {
+  const installWallet = (target) => target.addInitScript(({ admin, donor, university, rpcUrl }) => {
     let currentAccount = donor;
     let connected = false;
     let chain = "0x1";
@@ -73,6 +73,7 @@ try {
       sent, requests,
     };
   }, { ...deployment, rpcUrl });
+  await installWallet(page);
 
   const button = (name) => page.getByRole("button", { name, exact: true });
   const text = (value) => page.getByText(value, { exact: true });
@@ -117,6 +118,18 @@ try {
   await success("Education Fund donation confirmed.");
 
   await create(1);
+  // A separate browser profile has no access to the first admin's localStorage.
+  const other = await browser.newPage();
+  other.setDefaultTimeout(15_000);
+  await installWallet(other);
+  await other.goto(webUrl);
+  await other.getByRole("button", { name: "Connect MetaMask" }).click();
+  await other.locator(".wallet-badge").waitFor();
+  await other.evaluate(() => window.exampleWallet.select("admin"));
+  await other.getByRole("button", { name: "Admin Workspace" }).click();
+  await other.getByText("Created campaign #1 on-chain.", { exact: true }).waitFor();
+  assert.equal(await other.getByRole("button", { name: /Approve Application|Create Campaign/ }).count(), 0);
+  await other.close();
   const deadline = page.locator(".metrics.details > div").filter({ has: text("Fundraising deadline") }).locator("dd");
   assert.match(await deadline.innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
   await donateSevenAndClose(1);

@@ -43,7 +43,10 @@ export function App() {
   useEffect(() => {
     if (demoKey) setDemo({ key: demoKey, records: readDemoRecords(demoKey) });
   }, [demoKey]);
-  const records = demo.key === demoKey ? demo.records : {};
+  const records: DemoRecords = { ...(demo.key === demoKey ? demo.records : {}) };
+  for (const [id, campaignId] of Object.entries(snapshot?.applicationCampaigns ?? {})) {
+    records[id] = { decision: "approved", campaignId: campaignId.toString() };
+  }
 
   function updateDemo(key: string, id: string, record: DemoRecords[string]) {
     // Read storage again to preserve unrelated changes made in other tabs.
@@ -76,7 +79,7 @@ export function App() {
     finally { writing.current = false; setBusy(false); }
   }
 
-  const run: Run = async (label, method, args, applicationId) => {
+  const run: Run = async (label, method, args) => {
     if (!wallet || !account || !onLocalChain || !snapshot || writing.current) return false;
     writing.current = true;
     setBusy(true);
@@ -88,11 +91,10 @@ export function App() {
         setNotice({ tone: "pending", text: `${label} submitted. Waiting for confirmation.`, hash });
       });
       let text = `${label} confirmed.`;
-      if (method === "createCampaign") {
+      if (method === "createCampaignForApplication") {
         const created = receiptEvent(receipt, "CampaignCreated", snapshot.deployment.address);
         if (created) {
           const id = created.campaignId as bigint;
-          if (applicationId && demoKey) updateDemo(demoKey, applicationId, { decision: "approved", campaignId: id.toString() });
           setSelectedId(id);
           setView("campaigns");
           text = `Campaign #${id} created.`;

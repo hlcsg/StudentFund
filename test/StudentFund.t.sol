@@ -42,6 +42,35 @@ contract StudentFundTest {
         vm.deal(UNIVERSITY, 0);
     }
 
+    function testApplicationKeyCannotBeReusedEvenAfterSettlement() public {
+        bytes32 key = keccak256("sf-101");
+        uint256 id = fund.createCampaignForApplication(key, UNIVERSITY, TARGET, close, verify);
+        require(fund.campaignForApplication(key) == id && id == 1);
+        vm.warp(close);
+        _decide(id, false);
+        fund.settleCampaign(id);
+        vm.expectRevert(abi.encodeWithSelector(StudentFund.ApplicationAlreadyLinked.selector, id));
+        fund.createCampaignForApplication(key, DONOR, 2 ether, verify, verify + 100);
+        require(fund.campaignCount() == 1 && fund.campaignForApplication(key) == id);
+        require(fund.createCampaignForApplication(keccak256("sf-102"), UNIVERSITY, TARGET, verify, verify + 100) == 2);
+    }
+
+    function testOnlyValidAdminCreationConsumesApplicationKey() public {
+        bytes32 key = keccak256("sf-101");
+        vm.expectRevert(StudentFund.InvalidApplicationKey.selector);
+        fund.createCampaignForApplication(bytes32(0), UNIVERSITY, TARGET, close, verify);
+        vm.expectRevert(StudentFund.Unauthorized.selector);
+        vm.prank(DONOR);
+        fund.createCampaignForApplication(key, UNIVERSITY, TARGET, close, verify);
+        vm.expectRevert(StudentFund.InvalidAmount.selector);
+        fund.createCampaignForApplication(key, UNIVERSITY, 0, close, verify);
+        require(fund.campaignForApplication(key) == 0 && fund.campaignCount() == 0);
+        fund.createCampaignForApplication(key, UNIVERSITY, TARGET, close, verify);
+        vm.expectRevert(abi.encodeWithSelector(StudentFund.ApplicationAlreadyLinked.selector, 1));
+        fund.createCampaignForApplication(key, UNIVERSITY, TARGET, close, verify);
+        require(fund.campaignCount() == 1);
+    }
+
     function testFullDonationsPayTen() public {
         vm.expectEmit(true, true, false, true, address(fund));
         emit CampaignCreated(1, UNIVERSITY, TARGET, close, verify);

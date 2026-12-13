@@ -69,11 +69,15 @@ export function CampaignRow({ campaign, snapshot, title, selected, onClick }: {
   campaign: Campaign; snapshot: Snapshot; title: string; selected: boolean; onClick: () => void;
 }) {
   const percent = Number((campaign.tuitionTarget - remaining(campaign)) * 100n / campaign.tuitionTarget);
+  const returned = campaign.status === Status.Reallocated;
   return <button type="button" className={`campaign-row ${selected ? "selected" : ""}`} aria-pressed={selected} onClick={onClick}>
     <span className="campaign-row-top"><span><span className="case-id">Campaign #{campaign.id.toString()}</span><strong>{title}</strong></span>
       <StatusPill {...campaignPhase(campaign, snapshot.timestamp)} /></span>
-    <span className="campaign-progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>
-    <span className="campaign-row-bottom"><span><b>{percent}%</b> covered</span><span>Tuition target <b>{eth(campaign.tuitionTarget)} test ETH</b></span></span>
+    {!returned && <span className="campaign-progress" aria-hidden="true"><span style={{ width: `${percent}%` }} /></span>}
+    <span className="campaign-row-bottom">
+      {returned ? <span>Donations returned <b>{eth(campaign.donations)} test ETH</b></span> : <span><b>{percent}%</b> covered</span>}
+      <span>Tuition target <b>{eth(campaign.tuitionTarget)} test ETH</b></span>
+    </span>
   </button>;
 }
 
@@ -101,7 +105,8 @@ export function CampaignPanel({ campaign, snapshot, title, account, canWrite, bu
   const fundraising = snapshot.timestamp < campaign.fundraisingDeadline;
   const verifying = !fundraising && snapshot.timestamp < campaign.verificationDeadline;
   const pending = campaign.status === Status.Pending;
-  const settled = campaign.status === Status.Paid || campaign.status === Status.Reallocated;
+  const returned = campaign.status === Status.Reallocated;
+  const settled = campaign.status === Status.Paid || returned;
   const admin = sameAddress(account, snapshot.admin);
   const university = sameAddress(account, campaign.universityWallet);
   const canSettle = !settled && !fundraising && (!pending || !verifying);
@@ -113,10 +118,10 @@ export function CampaignPanel({ campaign, snapshot, title, account, canWrite, bu
       <StatusPill {...campaignPhase(campaign, snapshot.timestamp)} /></div>
     <dl className="metrics campaign-metrics">
       <div><dt>Tuition target</dt><dd><Money value={campaign.tuitionTarget} /></dd></div>
-      <div><dt>Campaign donations</dt><dd><Money value={campaign.donations} /></dd></div>
-      <div><dt>Fund subsidy</dt><dd><Money value={campaign.allocatedAmount} /></dd></div>
+      <div><dt>{returned ? "Donations returned to fund" : "Campaign donations"}</dt><dd><Money value={campaign.donations} /></dd></div>
+      <div><dt>{returned ? "Subsidy released" : "Fund subsidy"}</dt><dd><Money value={campaign.allocatedAmount} /></dd></div>
       <div><dt>Confirmed top-up</dt><dd><Money value={campaign.confirmedTopUp} /></dd></div>
-      <div className="highlight"><dt>Remaining tuition shortfall</dt><dd><Money value={shortfall} /></dd></div>
+      {!returned && <div className="highlight"><dt>Remaining tuition shortfall</dt><dd><Money value={shortfall} /></dd></div>}
       <div><dt>Fund allocation decision</dt><dd>{campaign.allocationRecorded ? "Recorded" : "Pending"}</dd></div>
     </dl>
     <dl className="metrics details">

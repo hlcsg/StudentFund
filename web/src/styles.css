@@ -78,6 +78,7 @@ code { font-family: ui-monospace, Consolas, monospace; }
 .campaign-progress { display: block; height: 6px; background: #e6eee3; border-radius: 4px; margin-block: .7rem .45rem; overflow: hidden; }
 .campaign-progress span { display: block; height: 100%; background: #438461; border-radius: 4px; }
 .campaign-row-bottom b { color: var(--ink); }
+.campaign-row-top + .campaign-row-bottom { margin-top: .7rem; }
 .detail-card, .fund-card, .application-list { padding: clamp(1rem, 2.7vw, 1.6rem); min-width: 0; }
 .main-column .detail-card { margin-top: 1rem; }
 .detail-heading h2, .detail-card > h2 { margin-top: .28rem; }

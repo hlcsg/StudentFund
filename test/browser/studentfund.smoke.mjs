@@ -161,6 +161,8 @@ try {
 
   await create(2);
   await donateSevenAndClose(2);
+  const selectedRow = page.locator(".campaign-row.selected");
+  assert.match(await selectedRow.innerText(), /70% covered/);
   await select("admin");
   await fill("Subsidy amount", "0");
   await button("Record Fund Allocation").click();
@@ -173,6 +175,11 @@ try {
   await select("admin");
   await button("Settle Campaign").click();
   await success("The Education Fund received 7 test ETH in donations");
+  assert.doesNotMatch(await selectedRow.innerText(), /% covered/);
+  assert.equal(await selectedRow.locator(".campaign-progress").count(), 0);
+  await metric("Donations returned to fund", "7 test ETH");
+  await metric("Subsidy released", "0 test ETH");
+  assert.equal(await text("Remaining tuition shortfall").count(), 0);
 
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   for (const width of [760, 390, 320]) {

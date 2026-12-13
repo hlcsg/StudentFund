@@ -61,6 +61,13 @@ export function campaignPhase(campaign: Campaign, timestamp: bigint) {
   }
 }
 
+function allocationStatus(campaign: Campaign, timestamp: bigint) {
+  if (campaign.allocationRecorded) return "Recorded";
+  if (campaign.donations === campaign.tuitionTarget) return "Not required";
+  if (campaign.status !== Status.Pending || timestamp >= campaign.verificationDeadline) return "Closed without allocation";
+  return "Pending";
+}
+
 export function StatusPill({ text, tone }: { text: string; tone: string }) {
   return <span className={`status-pill ${tone}`}><span aria-hidden="true" />{text}</span>;
 }
@@ -122,7 +129,7 @@ export function CampaignPanel({ campaign, snapshot, title, account, canWrite, bu
       <div><dt>{returned ? "Subsidy released" : "Fund subsidy"}</dt><dd><Money value={campaign.allocatedAmount} /></dd></div>
       <div><dt>Confirmed top-up</dt><dd><Money value={campaign.confirmedTopUp} /></dd></div>
       {!returned && <div className="highlight"><dt>Remaining tuition shortfall</dt><dd><Money value={shortfall} /></dd></div>}
-      <div><dt>Fund allocation decision</dt><dd>{campaign.allocationRecorded ? "Recorded" : "Pending"}</dd></div>
+      <div><dt>Fund allocation decision</dt><dd>{allocationStatus(campaign, snapshot.timestamp)}</dd></div>
     </dl>
     <dl className="metrics details">
       <div><dt>Fundraising deadline</dt><dd>{deadlineLabel(campaign.fundraisingDeadline)}</dd></div>

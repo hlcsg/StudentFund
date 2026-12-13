@@ -76,7 +76,7 @@ npm run dev
 
 `npm test` 執行 26 項 Solidity 測試，涵蓋規格的 16 組驗收情境與額外的建案去重、帳本、權限、時間邊界及重複結案檢查。`npm run build` 執行合約編譯、TypeScript 型別檢查和前端建置。GitHub Actions 對推送與 PR 執行這兩道檢查。
 
-安裝 Google Chrome 後，可在全新部署且前端運作時執行 `npm run test:browser`。Playwright 以模擬 MetaMask 介面切換錢包，交易由本機 Hardhat 節點的測試帳戶送出。測試會建立並結案兩筆專案，驗證實際撥款 `9 test ETH`、零補助後的 `3 test ETH` 缺口及手機版面。手動驗證實體 MetaMask 擴充功能時，依上方展示步驟操作。
+安裝 Google Chrome 後，可在全新部署且前端運作時執行 `npm run test:browser`。Playwright 以模擬 MetaMask 介面切換錢包，交易由本機 Hardhat 節點的測試帳戶送出。測試會建立並結案三筆專案，驗證跨瀏覽器防重複建案、撥款 `9 test ETH`、零補助後的 `3 test ETH` 缺口、款項退回基金、全額募得 `10 test ETH` 時顯示 **Not required** 及手機版面。手動驗證實體 MetaMask 擴充功能時，依上方展示步驟操作。
 
 | 驗收主題 | 驗證位置 |
 | --- | --- |

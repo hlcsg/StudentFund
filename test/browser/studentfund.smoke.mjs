@@ -91,13 +91,14 @@ try {
     await select("admin");
     await button("Admin Workspace").click();
     if (n === 2) await page.getByRole("button", { name: /Chen's Tuition Campaign/ }).click();
+    if (n === 3) await page.getByRole("button", { name: /Hsu's Tuition Campaign/ }).click();
     await button("Approve Application").click();
     await button("Create Campaign").click();
     await success(`Campaign #${n} created.`);
   };
-  const donateSevenAndClose = async (n) => {
+  const donateAndClose = async (n, amount) => {
     await select("donor");
-    await fill("Campaign donation amount", "7");
+    await fill("Campaign donation amount", amount);
     await button("Donate to This Campaign").click();
     await success(`Donation to campaign #${n} confirmed.`);
     await promisify(execFile)(process.execPath, ["scripts/advance-time.mjs", "close", String(n)], { cwd: project });
@@ -132,7 +133,8 @@ try {
   await other.close();
   const deadline = page.locator(".metrics.details > div").filter({ has: text("Fundraising deadline") }).locator("dd");
   assert.match(await deadline.innerText(), /^[A-Z][a-z]{2} \d{1,2}, \d{4}, \d{1,2}:\d{2}\s[AP]M$/);
-  await donateSevenAndClose(1);
+  await donateAndClose(1, "7");
+  await metric("Fund allocation decision", "Pending");
   await select("admin");
   await fill("Subsidy amount", "2");
   await button("Record Fund Allocation").click();
@@ -157,10 +159,11 @@ try {
   await select("admin");
   await button("Settle Campaign").click();
   await success("Campaign #1 settled. The school received 9 test ETH.");
+  await metric("Fund allocation decision", "Recorded");
   assert.equal(BigInt(await rpc("eth_getBalance", [deployment.university, "latest"])) - schoolBefore, 9n * 10n ** 18n);
 
   await create(2);
-  await donateSevenAndClose(2);
+  await donateAndClose(2, "7");
   const selectedRow = page.locator(".campaign-row.selected");
   assert.match(await selectedRow.innerText(), /70% covered/);
   await select("admin");
@@ -181,6 +184,18 @@ try {
   await metric("Subsidy released", "0 test ETH");
   assert.equal(await text("Remaining tuition shortfall").count(), 0);
 
+  await create(3);
+  await donateAndClose(3, "10");
+  await metric("Fund allocation decision", "Not required");
+  await select("university");
+  await page.getByLabel("I reviewed the sample enrollment and payment documents").check();
+  await button("Approve Eligibility").click();
+  await success("Eligibility approval for campaign #3 confirmed.");
+  await select("admin");
+  await button("Settle Campaign").click();
+  await success("Campaign #3 settled. The school received 10 test ETH.");
+  await metric("Fund allocation decision", "Not required");
+
   const navigation = page.getByRole("navigation", { name: "Main navigation" });
   for (const width of [760, 390, 320]) {
     await page.setViewportSize({ width, height: 844 });
@@ -191,7 +206,7 @@ try {
   await button("Switch to Local Network").waitFor();
   assert.equal(await button("Donate to the Fund").isEnabled(), false);
   assert.deepEqual(exceptions, []);
-  console.log("Browser smoke passed: English UI, chain switching, wallet roles, receipts, 9 ETH payout, zero allocation, rejection and mobile layout.");
+  console.log("Browser smoke passed: cross-profile deduplication, 9 and 10 ETH payouts, allocation labels, returned donations, wallet and mobile UI.");
 } finally {
   await browser.close();
 }

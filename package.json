@@ -5,6 +5,7 @@
   "type": "module",
   "engines": { "node": ">=22.13.0" },
   "scripts": {
+    "start": "node scripts/start.mjs",
     "compile": "hardhat build",
     "test": "hardhat test solidity",
     "test:browser": "node test/browser/studentfund.smoke.mjs",

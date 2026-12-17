@@ -8,6 +8,20 @@ StudentFund 是本機學費募款 MVP。單一 Solidity 合約管理教育基金
 
 需要 Node.js 24 LTS（最低 22.13）、npm 與瀏覽器版 MetaMask。Windows PowerShell 若限制執行 `npm.ps1`，請使用下方的 `npm.cmd` 等價指令。
 
+### 一鍵啟動（Windows、macOS）
+
+任選一種方式，會自動安裝套件、啟動本機鏈、部署合約、啟動前端並開啟瀏覽器：
+
+| 方式 | 操作 |
+| --- | --- |
+| 雙擊（Windows） | 雙擊 `start.bat` |
+| 雙擊（macOS） | 雙擊 `start.command`。首次若被系統擋下，請在檔案上按右鍵選「打開」 |
+| 終端機 | `npm start` |
+
+視窗保持開啟即可使用，按 `Ctrl+C` 會一起關閉所有服務。若 8545 埠已有 StudentFund 的本機鏈在執行，會沿用它並重新部署合約。若預設瀏覽器沒有 MetaMask，請改用有安裝的瀏覽器開啟畫面上顯示的網址。每次啟動全新的本機鏈後，請在 MetaMask 對三個測試帳戶執行 **Settings → Developer tools → Delete activity and nonce data**，否則交易會出現 `Nonce too high`。
+
+### 手動啟動
+
 ```bash
 npm ci
 npm test
@@ -36,13 +50,13 @@ npm run dev
 
 ### MetaMask 測試錢包
 
-在專用測試瀏覽器設定檔開啟 MetaMask，從第一個終端機輸出的 Hardhat 測試私鑰匯入以下帳戶。這些是 Hardhat 公開的測試帳戶，只用於本機鏈。
+在專用測試瀏覽器設定檔開啟 MetaMask，匯入以下帳戶的私鑰。這些是 Hardhat 公開的測試帳戶，每個人的電腦都相同，只用於本機鏈，請勿在真實網路使用。使用 `npm start` 時，這些資料也會顯示在終端機。
 
-| Hardhat 帳戶 | 角色 | 操作 |
-| --- | --- | --- |
-| `#0` | 管理者 | 審核示範申請、建立募款、分配基金及結案 |
-| `#1` | 捐款人 | 捐給教育基金及個別專案 |
-| `#2` | 指定學校 | 記錄模擬補款、核准或駁回資格、接收撥款 |
+| Hardhat 帳戶 | 角色 | 操作 | 地址與私鑰 |
+| --- | --- | --- | --- |
+| `#0` | 管理者 | 審核示範申請、建立募款、分配基金及結案 | `0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266`<br>`0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80` |
+| `#1` | 捐款人 | 捐給教育基金及個別專案 | `0x70997970C51812dc3A010C7d01b50e0d17dc79C8`<br>`0x59c6995e998f97a5a0044966f0945389dc9e86dae88c7a8412f4603b6b78690d` |
+| `#2` | 指定學校 | 記錄模擬補款、核准或駁回資格、接收撥款 | `0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC`<br>`0x5de4111afa1a4b94908f83103eb1f1706367c2e68ca870fc3fb9a804cdab365a` |
 
 在頁面選擇 **Connect MetaMask**，授權這三個測試帳戶。連線流程會提示切換或新增本機網路，也可以在 MetaMask 手動輸入以下資料。
 
